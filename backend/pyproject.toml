@@ -8,4 +8,3 @@ ignore = ["B008"]  # FastAPI's Depends() in default arguments is idiomatic
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-asyncio_mode = "auto"
