@@ -4,6 +4,7 @@ Usage (from backend/, with the venv active):
     python -m scripts.list_docs            # one line per document
     python -m scripts.list_docs <doc_id>   # print that document's chunks
 """
+
 import sys
 from collections import defaultdict
 
@@ -24,7 +25,7 @@ def main() -> None:
         doc_id = sys.argv[1]
         rows = [
             (m["chunk_index"], text)
-            for m, text in zip(data["metadatas"], data["documents"])
+            for m, text in zip(data["metadatas"], data["documents"], strict=True)
             if m["doc_id"] == doc_id
         ]
         for index, text in sorted(rows):

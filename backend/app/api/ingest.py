@@ -30,10 +30,10 @@ async def ingest(file: UploadFile, llm: LLMProvider = Depends(get_provider)) -> 
     try:
         result = await ingest_file(file_bytes, filename, llm)
     except DuplicateDocumentError as e:
-        raise HTTPException(status_code=409, detail=str(e))
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except IngestError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Ingest failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Ingest failed: {e}") from e
 
     return IngestResponse(**result)
