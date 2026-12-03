@@ -35,6 +35,9 @@ def _chunk_text(text: str, size: int = 1000, overlap: int = 200) -> list[str]:
 async def ingest_file(file_bytes: bytes, filename: str, llm: LLMProvider) -> dict:
     doc_id = hashlib.md5(file_bytes).hexdigest()
     text = _extract_text(file_bytes, filename)
+    if not text.strip():
+        # Empty files and scanned (image-only) PDFs have nothing to embed.
+        raise IngestError("No extractable text found in the file")
     chunks = _chunk_text(text)
 
     embeddings = await llm.embed(chunks)
