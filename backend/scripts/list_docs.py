@@ -12,6 +12,8 @@ from app.rag.store import get_collection
 
 
 def main() -> None:
+    # Windows consoles default to a legacy code page that can't print every filename.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     collection = get_collection()
     data = collection.get(include=["documents", "metadatas"])
 
