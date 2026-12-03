@@ -1,19 +1,17 @@
-from pathlib import Path
-
 import chromadb
 from chromadb.config import Settings
 
-CHROMA_PATH = Path(__file__).parent.parent.parent / "chroma_data"
-COLLECTION_NAME = "documents"
+from app.config import get_settings
 
 
 def get_collection() -> chromadb.Collection:
+    settings = get_settings()
     client = chromadb.PersistentClient(
-        path=str(CHROMA_PATH),
+        path=str(settings.chroma_dir),
         settings=Settings(anonymized_telemetry=False),
     )
     return client.get_or_create_collection(
-        name=COLLECTION_NAME,
+        name=settings.chroma_collection,
         metadata={"hnsw:space": "cosine"},
     )
 

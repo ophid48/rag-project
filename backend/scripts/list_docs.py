@@ -7,14 +7,15 @@ Usage (from backend/, with the venv active):
 import sys
 from collections import defaultdict
 
-from app.rag.store import CHROMA_PATH, get_collection
+from app.config import get_settings
+from app.rag.store import get_collection
 
 
 def main() -> None:
     collection = get_collection()
     data = collection.get(include=["documents", "metadatas"])
 
-    print(f"DB: {CHROMA_PATH}")
+    print(f"DB: {get_settings().chroma_dir}")
     print(f"Total chunks: {len(data['ids'])}\n")
 
     if len(sys.argv) > 1:
