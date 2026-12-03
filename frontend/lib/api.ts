@@ -26,6 +26,12 @@ export type SourceChunk = {
   distance: number;
 };
 
+type StreamEvent =
+  | { type: "sources"; sources: SourceChunk[] }
+  | { type: "token"; content: string }
+  | { type: "error"; message: string }
+  | { type: "done" };
+
 export async function streamQuery(
   question: string,
   onChunk: (text: string) => void,
@@ -56,13 +62,18 @@ export async function streamQuery(
     buffer = lines.pop() ?? "";
     for (const line of lines) {
       if (!line.startsWith("data: ")) continue;
-      const data = line.slice(6);
-      if (data === "[DONE]") return;
-      if (data.startsWith("[ERROR]")) throw new Error(data.slice(8));
-      if (data.startsWith("__SOURCES__")) {
-        onSources(JSON.parse(data.slice(11)));
-      } else {
-        onChunk(data);
+      const event = JSON.parse(line.slice(6)) as StreamEvent;
+      switch (event.type) {
+        case "sources":
+          onSources(event.sources);
+          break;
+        case "token":
+          onChunk(event.content);
+          break;
+        case "error":
+          throw new Error(event.message);
+        case "done":
+          return;
       }
     }
   }

@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -23,14 +25,18 @@ async def query(request: QueryRequest):
 
     llm = get_llm()
 
+    def sse(event: dict) -> str:
+        # JSON-encode every event so newlines inside tokens can't break SSE framing.
+        return f"data: {json.dumps(event)}\n\n"
+
     async def event_stream():
         try:
-            async for chunk in stream_query(request.question, llm):
-                yield f"data: {chunk}\n\n"
+            async for event in stream_query(request.question, llm):
+                yield sse(event)
         except Exception as e:
-            yield f"data: [ERROR] {e}\n\n"
+            yield sse({"type": "error", "message": str(e)})
         finally:
-            yield "data: [DONE]\n\n"
+            yield sse({"type": "done"})
 
     return StreamingResponse(
         event_stream(),
