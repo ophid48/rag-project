@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import { streamQuery, SourceChunk } from "@/lib/api";
 
 type Message =
-  | { role: "user"; content: string }
-  | { role: "assistant"; content: string; sources: SourceChunk[] };
+  | { id: string; role: "user"; content: string }
+  | { id: string; role: "assistant"; content: string; sources: SourceChunk[] };
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -26,8 +26,8 @@ export default function ChatPage() {
     setLoading(true);
     setMessages((prev) => [
       ...prev,
-      { role: "user", content: question },
-      { role: "assistant", content: "", sources: [] },
+      { id: crypto.randomUUID(), role: "user", content: question },
+      { id: crypto.randomUUID(), role: "assistant", content: "", sources: [] },
     ]);
 
     try {
@@ -72,7 +72,7 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col px-4 py-8" style={{ minHeight: "100dvh" }}>
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 py-8">
       <h1 className="mb-6 text-2xl font-semibold">Chat</h1>
 
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto pb-4">
@@ -80,7 +80,7 @@ export default function ChatPage() {
           <p className="text-sm text-neutral-400">Ask a question about your uploaded documents.</p>
         )}
         {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+          <div key={msg.id} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
             <div
               className={`max-w-[80%] rounded-xl px-4 py-2 text-sm ${
                 msg.role === "user"
