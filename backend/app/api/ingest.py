@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from pydantic import BaseModel
 
-from app.llm import get_provider
+from app.llm import LLMProvider, get_provider
 from app.rag.ingest import DuplicateDocumentError, IngestError, ingest_file
 
 router = APIRouter()
@@ -9,12 +10,14 @@ ALLOWED_EXTENSIONS = {".txt", ".pdf"}
 MAX_SIZE_BYTES = 20 * 1024 * 1024  # 20 MB
 
 
-def get_llm():
-    return get_provider()
+class IngestResponse(BaseModel):
+    doc_id: str
+    chunks_stored: int
 
 
-@router.post("/ingest")
-async def ingest(file: UploadFile):
+@router.post("/ingest", response_model=IngestResponse)
+async def ingest(file: UploadFile, llm: LLMProvider = Depends(get_provider)) -> IngestResponse:
+    """Extract, chunk, embed and store an uploaded .txt or .pdf file."""
     filename = file.filename or ""
     ext = "." + filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in ALLOWED_EXTENSIONS:
@@ -24,7 +27,6 @@ async def ingest(file: UploadFile):
     if len(file_bytes) > MAX_SIZE_BYTES:
         raise HTTPException(status_code=413, detail="File exceeds 20 MB limit")
 
-    llm = get_llm()
     try:
         result = await ingest_file(file_bytes, filename, llm)
     except DuplicateDocumentError as e:
@@ -34,4 +36,4 @@ async def ingest(file: UploadFile):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Ingest failed: {e}")
 
-    return result
+    return IngestResponse(**result)

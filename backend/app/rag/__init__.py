@@ -1,1 +1,1 @@
-"""Retrieval pipeline: chunking, embedding, Chroma storage and search (built in step 1)."""
+"""Retrieval pipeline: text extraction, chunking, embedding, Chroma storage and search."""

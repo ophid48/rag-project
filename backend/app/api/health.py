@@ -1,11 +1,17 @@
 from fastapi import APIRouter
+from pydantic import BaseModel
 
 from app.config import get_settings
 
 router = APIRouter()
 
 
-@router.get("/health")
-def health() -> dict:
-    settings = get_settings()
-    return {"status": "ok", "llm_provider": settings.llm_provider}
+class HealthResponse(BaseModel):
+    status: str
+    llm_provider: str
+
+
+@router.get("/health", response_model=HealthResponse)
+def health() -> HealthResponse:
+    """Liveness check; also reports which LLM provider is configured."""
+    return HealthResponse(status="ok", llm_provider=get_settings().llm_provider)

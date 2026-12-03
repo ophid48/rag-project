@@ -27,6 +27,7 @@ def _extract_text(file_bytes: bytes, filename: str) -> str:
 
 
 def _chunk_text(text: str, size: int = 1000, overlap: int = 200) -> list[str]:
+    """Split text into fixed-size character windows that overlap by ``overlap``."""
     chunks = []
     start = 0
     while start < len(text):
@@ -37,6 +38,7 @@ def _chunk_text(text: str, size: int = 1000, overlap: int = 200) -> list[str]:
 
 
 async def ingest_file(file_bytes: bytes, filename: str, llm: LLMProvider) -> dict:
+    """Chunk, embed and store a file. The doc_id is a hash of its content."""
     doc_id = hashlib.md5(file_bytes).hexdigest()
     # Chroma silently skips IDs that already exist, so check explicitly.
     if document_exists(doc_id):

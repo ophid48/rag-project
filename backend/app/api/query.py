@@ -1,10 +1,10 @@
 import json
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app.llm import get_provider
+from app.llm import LLMProvider, get_provider
 from app.rag.query import stream_query
 
 router = APIRouter()
@@ -14,29 +14,29 @@ class QueryRequest(BaseModel):
     question: str
 
 
-def get_llm():
-    return get_provider()
+def _sse(event: dict) -> str:
+    # JSON-encode every event so newlines inside tokens can't break SSE framing.
+    return f"data: {json.dumps(event)}\n\n"
 
 
-@router.post("/query")
-async def query(request: QueryRequest):
+@router.post("/query", response_class=StreamingResponse)
+async def query(request: QueryRequest, llm: LLMProvider = Depends(get_provider)) -> StreamingResponse:
+    """Answer a question over the stored documents as a Server-Sent Events stream.
+
+    Events (JSON in each ``data:`` line): ``sources`` first, then ``token`` events,
+    ``error`` if something fails, and always ``done`` last.
+    """
     if not request.question.strip():
         raise HTTPException(status_code=400, detail="Question cannot be empty")
-
-    llm = get_llm()
-
-    def sse(event: dict) -> str:
-        # JSON-encode every event so newlines inside tokens can't break SSE framing.
-        return f"data: {json.dumps(event)}\n\n"
 
     async def event_stream():
         try:
             async for event in stream_query(request.question, llm):
-                yield sse(event)
+                yield _sse(event)
         except Exception as e:
-            yield sse({"type": "error", "message": str(e)})
+            yield _sse({"type": "error", "message": str(e)})
         finally:
-            yield sse({"type": "done"})
+            yield _sse({"type": "done"})
 
     return StreamingResponse(
         event_stream(),
