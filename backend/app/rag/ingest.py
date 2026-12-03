@@ -2,11 +2,15 @@ import hashlib
 import io
 
 from app.llm.base import LLMProvider
-from app.rag.store import add_documents
+from app.rag.store import add_documents, document_exists
 
 
 class IngestError(ValueError):
     """The uploaded file can't be ingested; the message is safe to show to the user."""
+
+
+class DuplicateDocumentError(IngestError):
+    """A file with identical content has already been ingested."""
 
 
 def _extract_text(file_bytes: bytes, filename: str) -> str:
@@ -34,6 +38,9 @@ def _chunk_text(text: str, size: int = 1000, overlap: int = 200) -> list[str]:
 
 async def ingest_file(file_bytes: bytes, filename: str, llm: LLMProvider) -> dict:
     doc_id = hashlib.md5(file_bytes).hexdigest()
+    # Chroma silently skips IDs that already exist, so check explicitly.
+    if document_exists(doc_id):
+        raise DuplicateDocumentError("Document already ingested")
     text = _extract_text(file_bytes, filename)
     if not text.strip():
         # Empty files and scanned (image-only) PDFs have nothing to embed.

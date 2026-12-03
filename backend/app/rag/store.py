@@ -16,6 +16,12 @@ def get_collection() -> chromadb.Collection:
     )
 
 
+def document_exists(doc_id: str) -> bool:
+    """Return True if any chunk of this document is already stored."""
+    result = get_collection().get(where={"doc_id": doc_id}, limit=1, include=[])
+    return bool(result["ids"])
+
+
 def add_documents(
     ids: list[str],
     texts: list[str],
