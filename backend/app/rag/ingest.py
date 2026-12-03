@@ -5,13 +5,21 @@ from app.llm.base import LLMProvider
 from app.rag.store import add_documents
 
 
+class IngestError(ValueError):
+    """The uploaded file can't be ingested; the message is safe to show to the user."""
+
+
 def _extract_text(file_bytes: bytes, filename: str) -> str:
     if filename.lower().endswith(".pdf"):
         import pypdf
 
         reader = pypdf.PdfReader(io.BytesIO(file_bytes))
         return "\n".join(page.extract_text() or "" for page in reader.pages)
-    return file_bytes.decode("utf-8")
+    try:
+        # utf-8-sig also strips the BOM that Windows editors often add.
+        return file_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise IngestError("Text files must be UTF-8 encoded") from None
 
 
 def _chunk_text(text: str, size: int = 1000, overlap: int = 200) -> list[str]:

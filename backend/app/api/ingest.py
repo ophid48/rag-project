@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, UploadFile
 
 from app.llm import get_provider
-from app.rag.ingest import ingest_file
+from app.rag.ingest import IngestError, ingest_file
 
 router = APIRouter()
 
@@ -27,6 +27,8 @@ async def ingest(file: UploadFile):
     llm = get_llm()
     try:
         result = await ingest_file(file_bytes, filename, llm)
+    except IngestError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         err = str(e)
         if "already exists" in err or "duplicate" in err.lower():
